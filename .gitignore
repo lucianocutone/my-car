@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+cypress/screenshots/
+cypress/videos/
+frontend/cypress/
+*.log
+.DS_Store
+.idea/
+.vscode/
