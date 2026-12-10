@@ -42,9 +42,19 @@ export interface Veicolo {
 }
 
 export interface AuthSession {
-  token: string;
-  email: string;
-  displayName: string;
+  success: boolean;
+  statusCode: number;
+  code: string;
+  message: string;
+  data: {
+    token: string;
+    id: number;
+    email: string;
+    nicename: string;
+    firstName: string;
+    lastName: string;
+    displayName: string;
+  };
 }
 
 export const TIPO_LABELS: Record<TipoIntervento, string> = {

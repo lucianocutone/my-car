@@ -1,5 +1,5 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import * as authService from '../services/authService';
 import {
   UNAUTHORIZED_EVENT,
@@ -22,7 +22,7 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 function initialSession(): AuthSession | null {
   const stored = loadSession();
-  if (stored && isTokenExpired(stored.token)) {
+  if (stored && isTokenExpired(stored.data.token)) {
     clearSession();
     return null;
   }
@@ -56,7 +56,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!session) return undefined;
-    const expiry = getTokenExpiry(session.token);
+    const expiry = getTokenExpiry(session.data.token);
     if (expiry === null) return undefined;
     const timer = window.setTimeout(
       () => {

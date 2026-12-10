@@ -22,7 +22,8 @@ export function clearSession(): void {
 }
 
 export function getToken(): string | null {
-  return loadSession()?.token ?? null;
+  console.log('Getting token from session');
+  return loadSession()?.data.token ?? null;
 }
 
 export function getTokenExpiry(token: string): number | null {

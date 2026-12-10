@@ -1,5 +1,7 @@
-import { useState } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import DashboardIcon from '@mui/icons-material/Dashboard';
+import DirectionsCarIcon from '@mui/icons-material/DirectionsCar';
+import HistoryIcon from '@mui/icons-material/History';
+import MenuIcon from '@mui/icons-material/Menu';
 import {
   AppBar,
   Box,
@@ -15,10 +17,8 @@ import {
   Toolbar,
   Typography,
 } from '@mui/material';
-import MenuIcon from '@mui/icons-material/Menu';
-import DashboardIcon from '@mui/icons-material/Dashboard';
-import HistoryIcon from '@mui/icons-material/History';
-import DirectionsCarIcon from '@mui/icons-material/DirectionsCar';
+import { useState } from 'react';
+import { NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { DataProvider, useData } from '../context/DataContext';
 
@@ -90,7 +90,7 @@ function Shell() {
           </Typography>
           <VehicleSelect />
           <Typography variant="body2" sx={{ mr: 2, display: { xs: 'none', sm: 'block' } }}>
-            {session?.displayName}
+            {session?.data.displayName}
           </Typography>
           <Button color="inherit" onClick={logout} data-testid="logout">
             Esci
