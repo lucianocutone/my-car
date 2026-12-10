@@ -79,6 +79,6 @@ I test (`cypress/e2e`) mockano tutte le API WordPress con `cy.intercept()`: non 
 ## Uso dell'app
 
 1. Accedere con le credenziali WordPress.
-2. In **Veicolo** registrare targa, modello, anno e chilometraggio (aggiornabile in qualsiasi momento).
+2. In **Veicolo** registrare targa, modello, anno e chilometraggio (aggiornabile in qualsiasi momento) e, se si vuole, i dati di acquisto: data, prezzo ed eventuale finanziamento (numero di rate, importo mensile e data della prima rata, da cui l'app ricava le rate rimanenti).
 3. Dalla **Dashboard** aggiungere interventi; i semafori mostrano revisione, tagliando e gomme (verde ok, giallo entro 30 giorni/1000 km, rosso scaduto).
 4. In **Storico** filtrare per tipo e periodo, modificare o eliminare interventi e vedere il totale dei costi.

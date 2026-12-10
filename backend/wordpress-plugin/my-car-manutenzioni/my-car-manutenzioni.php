@@ -154,12 +154,18 @@ function mycar_register_meta_fields() {
 	}
 
 	$veicoli_meta = array(
-		'targa'      => array( 'string', function ( $v ) {
+		'targa'                    => array( 'string', function ( $v ) {
 			return strtoupper( preg_replace( '/[^A-Za-z0-9]/', '', (string) $v ) );
 		} ),
-		'modello'    => array( 'string', 'sanitize_text_field' ),
-		'anno'       => array( 'integer', 'absint' ),
-		'km_attuali' => array( 'integer', 'mycar_sanitize_km' ),
+		'modello'                  => array( 'string', 'sanitize_text_field' ),
+		'anno'                     => array( 'integer', 'absint' ),
+		'km_attuali'               => array( 'integer', 'mycar_sanitize_km' ),
+		'acquisto_data'            => array( 'string', 'mycar_sanitize_date' ),
+		'acquisto_prezzo'          => array( 'number', 'mycar_sanitize_cost' ),
+		'acquisto_finanziamento'   => array( 'boolean', 'rest_sanitize_boolean' ),
+		'acquisto_numero_rate'     => array( 'integer', 'absint' ),
+		'acquisto_importo_rata'    => array( 'number', 'mycar_sanitize_cost' ),
+		'acquisto_data_prima_rata' => array( 'string', 'mycar_sanitize_date' ),
 	);
 
 	foreach ( $veicoli_meta as $key => $def ) {
@@ -201,6 +207,59 @@ function mycar_validate_manutenzione( $prepared_post, $request ) {
 	return $prepared_post;
 }
 add_filter( 'rest_pre_insert_manutenzioni', 'mycar_validate_manutenzione', 10, 2 );
+
+/**
+ * Con il finanziamento attivo il numero di rate è obbligatorio. Negli
+ * aggiornamenti parziali i valori mancanti sono letti da quelli già salvati.
+ */
+function mycar_validate_veicolo( $prepared_post, $request ) {
+	$meta = $request->get_param( 'meta' );
+	if ( ! is_array( $meta ) ) {
+		return $prepared_post;
+	}
+
+	foreach ( array( 'acquisto_prezzo', 'acquisto_importo_rata' ) as $field ) {
+		if ( isset( $meta[ $field ] ) && (float) $meta[ $field ] < 0 ) {
+			return new WP_Error( 'mycar_valore_negativo', "$field non può essere negativo.", array( 'status' => 400 ) );
+		}
+	}
+
+	if ( array_key_exists( 'acquisto_finanziamento', $meta ) || array_key_exists( 'acquisto_numero_rate', $meta ) ) {
+		$valori = array();
+		foreach ( array( 'acquisto_finanziamento', 'acquisto_numero_rate' ) as $key ) {
+			if ( array_key_exists( $key, $meta ) ) {
+				$valori[ $key ] = $meta[ $key ];
+			} else {
+				$valori[ $key ] = empty( $prepared_post->ID ) ? 0 : get_post_meta( $prepared_post->ID, $key, true );
+			}
+		}
+		if ( rest_sanitize_boolean( $valori['acquisto_finanziamento'] ) && (int) $valori['acquisto_numero_rate'] < 1 ) {
+			return new WP_Error( 'mycar_rate_non_valide', 'acquisto_numero_rate è obbligatorio se è presente un finanziamento.', array( 'status' => 400 ) );
+		}
+	}
+	return $prepared_post;
+}
+add_filter( 'rest_pre_insert_veicoli', 'mycar_validate_veicolo', 10, 2 );
+
+/**
+ * Dopo il salvataggio: senza finanziamento i dati delle rate vengono azzerati.
+ */
+function mycar_after_insert_veicolo( $post ) {
+	if ( get_post_meta( $post->ID, 'acquisto_finanziamento', true ) ) {
+		return;
+	}
+	$vuoti = array(
+		'acquisto_numero_rate'     => 0,
+		'acquisto_importo_rata'    => 0,
+		'acquisto_data_prima_rata' => '',
+	);
+	foreach ( $vuoti as $key => $vuoto ) {
+		if ( get_post_meta( $post->ID, $key, true ) ) {
+			update_post_meta( $post->ID, $key, $vuoto );
+		}
+	}
+}
+add_action( 'rest_after_insert_veicoli', 'mycar_after_insert_veicolo' );
 
 /**
  * Dopo il salvataggio: assegna il termine di tassonomia e calcola la prossima

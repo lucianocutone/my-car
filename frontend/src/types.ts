@@ -33,6 +33,12 @@ export interface VeicoloMeta {
   modello: string;
   anno: number;
   km_attuali: number;
+  acquisto_data: string;
+  acquisto_prezzo: number;
+  acquisto_finanziamento: boolean;
+  acquisto_numero_rate: number;
+  acquisto_importo_rata: number;
+  acquisto_data_prima_rata: string;
 }
 
 export interface Veicolo {

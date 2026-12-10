@@ -3,7 +3,18 @@ const API = 'http://localhost:8080';
 export interface MockVeicolo {
   id: number;
   title: { rendered: string };
-  meta: { targa: string; modello: string; anno: number; km_attuali: number };
+  meta: {
+    targa: string;
+    modello: string;
+    anno: number;
+    km_attuali: number;
+    acquisto_data: string;
+    acquisto_prezzo: number;
+    acquisto_finanziamento: boolean;
+    acquisto_numero_rate: number;
+    acquisto_importo_rata: number;
+    acquisto_data_prima_rata: string;
+  };
 }
 
 export const veicolo: MockVeicolo = {
@@ -14,6 +25,12 @@ export const veicolo: MockVeicolo = {
     modello: 'Fiat Panda',
     anno: 2019,
     km_attuali: 50000,
+    acquisto_data: '',
+    acquisto_prezzo: 0,
+    acquisto_finanziamento: false,
+    acquisto_numero_rate: 0,
+    acquisto_importo_rata: 0,
+    acquisto_data_prima_rata: '',
   },
 };
 
@@ -53,18 +70,29 @@ declare global {
   namespace Cypress {
     interface Chainable {
       /** Imposta una sessione valida e mocka veicoli e manutenzioni. */
-      loginAndMock(items?: ReturnType<typeof manutenzione>[]): Chainable<void>;
+      loginAndMock(
+        items?: ReturnType<typeof manutenzione>[],
+        veicoloMeta?: Partial<MockVeicolo['meta']>,
+      ): Chainable<void>;
     }
   }
 }
 
-Cypress.Commands.add('loginAndMock', (items = []) => {
+Cypress.Commands.add('loginAndMock', (items = [], veicoloMeta = {}) => {
   const store = [...items];
   let nextId = 100;
+  let veicoloCorrente = {
+    ...veicolo,
+    meta: { ...veicolo.meta, ...veicoloMeta },
+  };
 
-  cy.intercept('GET', `${API}/wp-json/wp/v2/veicoli*`, [veicolo]).as(
-    'getVeicoli',
-  );
+  cy.intercept('GET', `${API}/wp-json/wp/v2/veicoli*`, req => {
+    req.reply([veicoloCorrente]);
+  }).as('getVeicoli');
+  cy.intercept('POST', `${API}/wp-json/wp/v2/veicoli/*`, req => {
+    veicoloCorrente = { ...veicoloCorrente, meta: req.body.meta };
+    req.reply(veicoloCorrente);
+  }).as('updateVeicolo');
   cy.intercept('GET', `${API}/wp-json/wp/v2/manutenzioni*`, req => {
     req.reply({ body: store, headers: { 'x-wp-totalpages': '1' } });
   }).as('getManutenzioni');

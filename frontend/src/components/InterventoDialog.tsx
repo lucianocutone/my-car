@@ -19,6 +19,7 @@ import { errorMessage } from '../services/api';
 import { saveManutenzione } from '../services/maintenanceService';
 import { TIPO_LABELS } from '../types';
 import type { Manutenzione, ManutenzioneMeta, TipoIntervento } from '../types';
+import { fromDayjs, toDayjs } from '../utils/dates';
 
 interface Props {
   open: boolean;
@@ -48,9 +49,6 @@ const EMPTY: ManutenzioneMeta = {
   ricambi_sostituiti: '',
   ricevuta_url: '',
 };
-
-const toDayjs = (v: string): Dayjs | null => (v ? dayjs(v) : null);
-const fromDayjs = (d: Dayjs | null): string => (d && d.isValid() ? d.format('YYYY-MM-DD') : '');
 
 export default function InterventoDialog({
   open,

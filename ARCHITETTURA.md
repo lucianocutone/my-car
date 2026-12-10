@@ -79,12 +79,22 @@ Titolo generato dal client (`<Tipo> <data>`). Tassonomia gerarchica `tipo_manute
 
 ### CPT `veicoli` (`rest_base=veicoli`)
 
-| Meta         | Tipo    | Validazione                              |
-| ------------ | ------- | ---------------------------------------- |
-| `targa`      | string  | Maiuscola, solo caratteri alfanumerici   |
-| `modello`    | string  | `sanitize_text_field`                    |
-| `anno`       | integer | `absint`                                 |
-| `km_attuali` | integer | ≥ 0                                      |
+| Meta                     | Tipo    | Validazione                                                                |
+| ------------------------ | ------- | -------------------------------------------------------------------------- |
+| `targa`                  | string  | Maiuscola, solo caratteri alfanumerici                                     |
+| `modello`                | string  | `sanitize_text_field`                                                      |
+| `anno`                   | integer | `absint`                                                                   |
+| `km_attuali`             | integer | ≥ 0                                                                        |
+| `acquisto_data`          | string  | `YYYY-MM-DD` o vuoto                                                       |
+| `acquisto_prezzo`        | number  | ≥ 0 (altrimenti 400), arrotondato a 2 decimali                             |
+| `acquisto_finanziamento` | boolean | `rest_sanitize_boolean`                                                    |
+| `acquisto_numero_rate`   | integer | ≥ 1 se c'è un finanziamento (altrimenti 400); senza finanziamento torna a 0 |
+| `acquisto_importo_rata`  | number  | ≥ 0 (altrimenti 400), 2 decimali; senza finanziamento torna a 0             |
+| `acquisto_data_prima_rata` | string | `YYYY-MM-DD` o vuoto; senza finanziamento torna vuoto                       |
+
+Il prezzo di acquisto non rientra nella spesa totale della dashboard, che somma solo i costi degli interventi.
+
+Le rate rimanenti non sono salvate: `src/utils/finanziamento.ts` le calcola dalla data della prima rata, con cadenza mensile e importo costante. Una rata è considerata pagata quando la sua data è passata.
 
 ### Logica delle scadenze (frontend, `src/utils/deadlines.ts`)
 
@@ -121,14 +131,14 @@ my-car/
 │   ├── vite.config.ts
 │   └── src/
 │       ├── main.tsx / App.tsx / types.ts
-│       ├── components/   (Layout, InterventoDialog, ProtectedRoute)
+│       ├── components/   (Layout, InterventoDialog, ProtectedRoute, RateRimanenti)
 │       ├── context/      (AuthContext, DataContext)
 │       ├── hooks/        (useDeadlines)
 │       ├── pages/        (Login, Dashboard, Storico, Veicolo)
 │       ├── services/     (api, tokenStorage, authService, maintenanceService, vehicleService)
-│       └── utils/        (deadlines)
+│       └── utils/        (dates, deadlines, finanziamento)
 ├── cypress/
-│   ├── e2e/              (login, intervento, storico)
+│   ├── e2e/              (login, intervento, storico, veicolo)
 │   └── support/e2e.ts
 ├── postman/
 │   ├── my-car.postman_collection.json

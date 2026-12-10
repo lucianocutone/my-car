@@ -162,7 +162,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Fiat Panda AB123CD\",\n  \"status\": \"publish\",\n  \"meta\": {\n    \"targa\": \"AB123CD\",\n    \"modello\": \"Fiat Panda\",\n    \"anno\": 2019,\n    \"km_attuali\": 50000\n  }\n}",
+              "raw": "{\n  \"title\": \"Fiat Panda AB123CD\",\n  \"status\": \"publish\",\n  \"meta\": {\n    \"targa\": \"AB123CD\",\n    \"modello\": \"Fiat Panda\",\n    \"anno\": 2019,\n    \"km_attuali\": 50000,\n    \"acquisto_data\": \"2019-03-15\",\n    \"acquisto_prezzo\": 15000,\n    \"acquisto_finanziamento\": true,\n    \"acquisto_numero_rate\": 48,\n    \"acquisto_importo_rata\": 250,\n    \"acquisto_data_prima_rata\": \"2019-04-15\"\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"

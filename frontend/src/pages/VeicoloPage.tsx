@@ -1,15 +1,35 @@
 import { useEffect, useState } from 'react';
-import { Alert, Box, Button, CircularProgress, Stack, TextField, Typography } from '@mui/material';
+import {
+  Alert,
+  Box,
+  Button,
+  Checkbox,
+  CircularProgress,
+  FormControlLabel,
+  Stack,
+  TextField,
+  Typography,
+} from '@mui/material';
+import { DatePicker } from '@mui/x-date-pickers/DatePicker';
+import RateRimanenti from '../components/RateRimanenti';
 import { useData } from '../context/DataContext';
 import { errorMessage } from '../services/api';
 import { saveVeicolo } from '../services/vehicleService';
 import type { VeicoloMeta } from '../types';
+import { fromDayjs, toDayjs } from '../utils/dates';
+import { MAX_RATE } from '../utils/finanziamento';
 
 const EMPTY: VeicoloMeta = {
   targa: '',
   modello: '',
   anno: new Date().getFullYear(),
   km_attuali: 0,
+  acquisto_data: '',
+  acquisto_prezzo: 0,
+  acquisto_finanziamento: false,
+  acquisto_numero_rate: 0,
+  acquisto_importo_rata: 0,
+  acquisto_data_prima_rata: '',
 };
 
 export default function VeicoloPage() {
@@ -33,8 +53,34 @@ export default function VeicoloPage() {
       setMessage({ severity: 'error', text: 'Targa e modello sono obbligatori.' });
       return;
     }
+    if (form.acquisto_prezzo < 0) {
+      setMessage({ severity: 'error', text: 'Il prezzo di acquisto non può essere negativo.' });
+      return;
+    }
+    if (form.acquisto_finanziamento) {
+      const rate = form.acquisto_numero_rate;
+      if (!Number.isInteger(rate) || rate < 1 || rate > MAX_RATE) {
+        setMessage({
+          severity: 'error',
+          text: `Indicare il numero di rate del finanziamento (da 1 a ${MAX_RATE}).`,
+        });
+        return;
+      }
+      if (form.acquisto_importo_rata < 0) {
+        setMessage({ severity: 'error', text: "L'importo della rata non può essere negativo." });
+        return;
+      }
+    }
     try {
-      const saved = await saveVeicolo(form, editing ? veicolo.id : undefined);
+      const meta = form.acquisto_finanziamento
+        ? form
+        : {
+            ...form,
+            acquisto_numero_rate: 0,
+            acquisto_importo_rata: 0,
+            acquisto_data_prima_rata: '',
+          };
+      const saved = await saveVeicolo(meta, editing ? veicolo.id : undefined);
       setMessage({ severity: 'success', text: 'Veicolo salvato.' });
       setIsNew(false);
       await reload();
@@ -75,6 +121,60 @@ export default function VeicoloPage() {
           onChange={(e) => setForm({ ...form, km_attuali: Number(e.target.value) })}
           inputProps={{ min: 0 }}
         />
+        <Typography variant="h6">Acquisto</Typography>
+        <DatePicker
+          label="Data di acquisto"
+          format="DD/MM/YYYY"
+          value={toDayjs(form.acquisto_data)}
+          onChange={(d) => setForm({ ...form, acquisto_data: fromDayjs(d) })}
+        />
+        <TextField
+          label="Prezzo di acquisto (€)"
+          type="number"
+          value={form.acquisto_prezzo || ''}
+          onChange={(e) => setForm({ ...form, acquisto_prezzo: Number(e.target.value) })}
+          inputProps={{ min: 0, step: '0.01', 'data-testid': 'acquisto-prezzo' }}
+        />
+        <FormControlLabel
+          control={
+            <Checkbox
+              checked={form.acquisto_finanziamento}
+              onChange={(e) => setForm({ ...form, acquisto_finanziamento: e.target.checked })}
+              inputProps={{ 'data-testid': 'acquisto-finanziamento' } as object}
+            />
+          }
+          label="Acquistata con finanziamento"
+        />
+        {form.acquisto_finanziamento && (
+          <>
+            <TextField
+              label="Numero di rate"
+              type="number"
+              value={form.acquisto_numero_rate || ''}
+              onChange={(e) => setForm({ ...form, acquisto_numero_rate: Number(e.target.value) })}
+              inputProps={{
+                min: 1,
+                max: MAX_RATE,
+                step: 1,
+                'data-testid': 'acquisto-numero-rate',
+              }}
+            />
+            <TextField
+              label="Importo rata mensile (€)"
+              type="number"
+              value={form.acquisto_importo_rata || ''}
+              onChange={(e) => setForm({ ...form, acquisto_importo_rata: Number(e.target.value) })}
+              inputProps={{ min: 0, step: '0.01', 'data-testid': 'acquisto-importo-rata' }}
+            />
+            <DatePicker
+              label="Data prima rata"
+              format="DD/MM/YYYY"
+              value={toDayjs(form.acquisto_data_prima_rata)}
+              onChange={(d) => setForm({ ...form, acquisto_data_prima_rata: fromDayjs(d) })}
+            />
+            <RateRimanenti meta={form} />
+          </>
+        )}
         <Stack direction="row" spacing={2}>
           <Button variant="contained" onClick={() => void onSave()} data-testid="save-vehicle">
             Salva

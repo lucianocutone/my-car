@@ -31,13 +31,13 @@ If 5173 is already taken, Vite silently moves to another port while Cypress keep
 
 **Deadlines.** `utils/deadlines.ts` derives the traffic-light status from the latest record of each type plus the vehicle's `km_attuali`; nothing is stored. The "revisione + 2 years" rule exists in three places: `InterventoDialog`, `deadlines.ts`, and `mycar_after_insert_manutenzione` in the plugin.
 
-**Backend.** The plugin registers the `manutenzioni` and `veicoli` post types, with all domain data in post meta exposed through the standard `/wp/v2` endpoints; there are no custom routes. Writes use POST for both create and update, with `status: 'publish'` (lists only fetch published posts). REST access is restricted to the current author, admins included: lists are filtered, and requests by ID on someone else's post return 404 (not 403, which would log the user out). Sanitizers silently turn invalid enum values and dates into `''`; only `tipo_intervento`, `data_intervento` and negative `km`/`costo` are rejected with a 400.
+**Backend.** The plugin registers the `manutenzioni` and `veicoli` post types, with all domain data in post meta exposed through the standard `/wp/v2` endpoints; there are no custom routes. Writes use POST for both create and update, with `status: 'publish'` (lists only fetch published posts). REST access is restricted to the current author, admins included: lists are filtered, and requests by ID on someone else's post return 404 (not 403, which would log the user out). Sanitizers silently turn invalid enum values and dates into `''`; only `tipo_intervento`, `data_intervento`, negative `km`/`costo`/`acquisto_prezzo`/`acquisto_importo_rata` and financing without `acquisto_numero_rate` are rejected with a 400.
 
 **Adding a maintenance field** means changing, together: `$manutenzioni_meta` in the plugin, `ManutenzioneMeta` in `types.ts`, `EMPTY` and the form in `InterventoDialog.tsx`, the `manutenzione()` factory in `cypress/support/e2e.ts`, and the table in `ARCHITETTURA.md`. New enum values must also be added to the whitelist constants at the top of the plugin.
 
 ## Known inconsistencies
 
-Because of these, most Cypress specs currently fail (1 of 10 tests passes), so a red run is not necessarily caused by your change.
+Because of these, most Cypress specs currently fail (1 of 15 tests passes), so a red run is not necessarily caused by your change.
 
 - **Base path:** Vite uses `base: '/my-car/'`, but `BrowserRouter` has no `basename` and the Cypress specs visit `/` and `/login`. The dev server returns 404 for `/login`, and reloading a route outside `/my-car/` fails.
 - **Token response shape:** the frontend expects `{ success, data: { token, displayName, ... } }`, while the Cypress mocks, the Postman token script, `README.md` and `ARCHITETTURA.md` still describe the flat `{ token, user_email, user_display_name }` response of _JWT Authentication for WP REST API_. A session saved in the old shape crashes the app at startup, in `initialSession()`.
