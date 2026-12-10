@@ -230,16 +230,40 @@ function mycar_after_insert_manutenzione( $post ) {
 add_action( 'rest_after_insert_manutenzioni', 'mycar_after_insert_manutenzione' );
 
 /* ---------------------------------------------------------------------------
- * Isolamento dei dati: ogni utente vede solo i propri contenuti
+ * Isolamento dei dati: via REST ogni utente, amministratori compresi, accede
+ * solo ai propri contenuti
  * ------------------------------------------------------------------------- */
+
+/**
+ * Limita gli elenchi all'utente corrente. Sovrascrive anche i parametri REST
+ * `author` e `author_exclude` (author__in / author__not_in): WP_Query li
+ * combinerebbe con `author`, permettendo di aggirare il filtro.
+ */
 function mycar_restrict_to_author( $args ) {
-	if ( ! current_user_can( 'manage_options' ) ) {
-		$args['author'] = get_current_user_id();
-	}
+	unset( $args['author'], $args['author__not_in'] );
+	$args['author__in'] = array( get_current_user_id() );
 	return $args;
 }
 add_filter( 'rest_manutenzioni_query', 'mycar_restrict_to_author' );
 add_filter( 'rest_veicoli_query', 'mycar_restrict_to_author' );
+
+/**
+ * Blocca lettura, modifica ed eliminazione per ID dei contenuti altrui.
+ * Risponde 404 (come per un ID inesistente) e non 403, che farebbe uscire
+ * l'utente dall'app.
+ */
+function mycar_restrict_single_to_author( $response, $handler, $request ) {
+	if ( is_wp_error( $response ) || ! preg_match( '#^/wp/v2/(manutenzioni|veicoli)/\d+#i', $request->get_route() ) ) {
+		return $response;
+	}
+	// Stesso parametro usato dal controller core, che può arrivare anche da query string o body.
+	$post = get_post( (int) $request['id'] );
+	if ( $post && in_array( $post->post_type, array( 'manutenzioni', 'veicoli' ), true ) && (int) $post->post_author !== get_current_user_id() ) {
+		return new WP_Error( 'rest_post_invalid_id', 'Contenuto non trovato.', array( 'status' => 404 ) );
+	}
+	return $response;
+}
+add_filter( 'rest_request_before_callbacks', 'mycar_restrict_single_to_author', 10, 3 );
 
 /* ---------------------------------------------------------------------------
  * Accesso REST solo ad utenti autenticati sulle risorse del plugin

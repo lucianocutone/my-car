@@ -97,7 +97,7 @@ Titolo generato dal client (`<Tipo> <data>`). Tassonomia gerarchica `tipo_manute
 
 - **CORS**: il filtro core `rest_send_cors_headers` è sostituito da un handler che accetta solo le origini elencate in `MYCAR_ALLOWED_ORIGINS` (`wp-config.php`) o nel filtro `mycar_allowed_origins`; mai `*`. Le preflight `OPTIONS` rispondono 204 con metodi e header (`Authorization`, `Content-Type`) consentiti.
 - **Validazione token**: JWT firmato HS256 con `JWT_AUTH_SECRET_KEY`; il plugin JWT lo verifica a ogni richiesta. Le route `manutenzioni`, `veicoli` e `tipo_manutenzione` rispondono 401 se non autenticati. Il client elimina il token su 401/403 e alla scadenza (`exp`).
-- **Isolamento dati**: salvo `manage_options`, le query REST sono limitate ai post dell'utente corrente; `auth_callback` dei meta richiede `edit_posts`.
+- **Isolamento dati**: via REST ogni utente, amministratori compresi, accede solo ai propri post: gli elenchi sono filtrati per autore e le richieste per ID su post altrui rispondono 404; `auth_callback` dei meta richiede `edit_posts`.
 - **Sanitizzazione**: ogni meta ha `sanitize_callback` (testo, URL, enum a whitelist, date `Y-m-d`, numeri non negativi); `rest_pre_insert_manutenzioni` rifiuta con 400 tipi, date e valori negativi non validi.
 - **Storage del token**: `localStorage` (necessario per sopravvivere al refresh). Rischio XSS mitigato dall'escaping di React e dall'assenza di HTML iniettato; in produzione usare HTTPS e una CSP restrittiva. Il token è breve (`JWT_AUTH_EXPIRE` consigliato).
 - I CPT sono `public => false`: non hanno URL pubblici.
